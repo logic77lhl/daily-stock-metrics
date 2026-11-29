@@ -44,6 +44,15 @@ _GRAHAM_CSS = """
 .gtab .pos,.gtab .neg{font-weight:700}
 .gtab .gnote{display:block;color:var(--dim2);font-size:10px;font-weight:400;
   margin-top:2px;line-height:1.45;font-family:inherit}
+/* 全部标的页的本地过滤框：380 行表格里用 Ctrl+F 找一只太笨 */
+.qf{display:flex;align-items:center;gap:10px;margin:0 0 4px;max-width:560px}
+.qf input{flex:1;min-width:0;padding:8px 14px;border-radius:var(--r-pill);
+  border:1px solid var(--line);background:var(--panel);color:var(--tx);
+  font:12.5px inherit;outline:0;transition:.16s}
+.qf input::placeholder{color:var(--dim2)}
+.qf input:focus{border-color:rgba(255,210,30,.45);
+  box-shadow:0 0 0 3px rgba(255,210,30,.08)}
+.qf span{font-size:11.5px;color:var(--dim2);white-space:nowrap}
 """
 
 from site_theme import page_css as _page_css  # noqa: E402
@@ -1170,6 +1179,9 @@ def _write_index(out_dir, rows, metrics):
          '</div>',
          _NAV_HTML,
          '<h2>全部标的<span class="unit">点表头排序 · 红 = 估值偏高 / ROE 走弱 / 周J 超买</span></h2>',
+         f'<div class="qf"><input id="stockFilter" type="search" autocomplete="off" '
+         f'placeholder="在 {len(rows)} 只里过滤：代码 / 名称 / 行业" '
+         'aria-label="过滤标的"><span id="qfCnt"></span></div>',
          '<div class="scroll"><table data-sort><thead><tr><th class="k">标的</th><th>行业</th>'
          '<th>最新价</th><th>PE分位</th><th>PB分位</th><th>股息率</th><th>ROE</th>'
          '<th>ROE 4年</th><th>净利同比</th><th>周J</th><th data-nosort>灯</th>'
@@ -1208,6 +1220,23 @@ def _write_index(out_dir, rows, metrics):
     h.append('<div class="fn">红灯数只是位置描述，不是买卖建议。'
              '排序 = 红灯数降序、同灯数按股息率降序。</div>')
     h.append(_SORT_JS)
+    h.append(
+        '<script>(function(){'
+        'var q=document.getElementById("stockFilter");'
+        'if(!q)return;'
+        'var tb=document.querySelector("table[data-sort] tbody");'
+        'var cnt=document.getElementById("qfCnt");'
+        'if(!tb)return;'
+        'var rows=Array.prototype.slice.call(tb.rows);'
+        'function norm(s){return (s||"").toLowerCase().replace(/[\\s\\u3000]+/g,"");}'
+        'function apply(){'
+        'var kw=norm(q.value),n=0;'
+        'for(var i=0;i<rows.length;i++){'
+        'var hit=!kw||norm(rows[i].textContent).indexOf(kw)>=0;'
+        'rows[i].style.display=hit?"":"none";if(hit)n++;}'
+        'cnt.textContent=kw?("匹配 "+n+" 只"):"";}'
+        'q.addEventListener("input",apply);apply();'
+        '})();</script>')
     h.append(f'<div class="ft">生成于 {datetime.now():%Y-%m-%d %H:%M}　·　'
              f'仅供参考，不构成投资建议</div></div></body></html>')
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as fh:

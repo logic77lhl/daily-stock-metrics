@@ -51,6 +51,21 @@ _PAGE_EXTRA = """
 .path .pn{font:800 15px var(--mono);color:var(--acc);margin-top:8px}
 .path .pd{font-size:11.5px;color:var(--dim);margin-top:6px;line-height:1.6}
 @media(max-width:860px){.paths{grid-template-columns:1fr}}
+
+/* 顶部的个股检索入口：首页/洞察页共用。输入框本身就是入口，
+   不能只做一个「去检索页」的链接 —— 多一次跳转就少一半人用。 */
+.qsearch{display:flex;gap:8px;margin:15px 0 2px;max-width:560px}
+.qsearch input{flex:1;min-width:0;padding:10px 16px;border-radius:var(--r-pill);
+  border:1px solid var(--line);background:var(--panel);color:var(--tx);
+  font:13.5px inherit;outline:0;transition:.16s}
+.qsearch input::placeholder{color:var(--dim2)}
+.qsearch input:focus{border-color:rgba(255,210,30,.45);
+  box-shadow:0 0 0 3px rgba(255,210,30,.08)}
+.qsearch button{padding:10px 18px;border-radius:var(--r-pill);cursor:pointer;
+  border:1px solid rgba(255,210,30,.35);background:rgba(255,210,30,.14);
+  color:var(--acc);font:600 13px inherit;transition:.16s}
+.qsearch button:hover{background:rgba(255,210,30,.22)}
+@media(max-width:560px){.qsearch{max-width:none}}
 [style*="color:#1c2333"]{color:var(--tx)!important}
 [style*="color:#343a40"]{color:var(--tx)!important}
 [style*="color:#1a1a2e"]{color:var(--tx)!important}
@@ -286,7 +301,7 @@ def degraded_market_warnings():
     return out
 
 
-def build_insights_page(latest_date):
+def build_insights_page(latest_date, search_href=""):
     """构造 insights.html：顶部 Tab 切换（4个），每块独立展示，首屏加 KPI 摘要带。"""
     if market_insights is None or latest_date is None:
         return ""
@@ -408,6 +423,15 @@ def build_insights_page(latest_date):
             '<section class="panel"',
             f'<section class="panel" {show_style}', 1)
 
+    search_form = ""
+    if search_href:
+        search_form = (
+            f'<form class="qsearch" action="{search_href}" method="get" role="search">'
+            '<input type="search" name="q" autocomplete="off" aria-label="个股检索" '
+            'placeholder="🔍 查单只股票：代码 / 名称，如 600519、贵州茅台">'
+            '<button type="submit">检索</button></form>'
+        )
+
     html = f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -417,6 +441,7 @@ def build_insights_page(latest_date):
 <div class="wrap">
 <h1>📡 市场洞察</h1>
 <p>最新数据日：{latest_date}｜来源：A股 Top 池 + 全市场活跃市值快照</p>
+{search_form}
 <a class="breadcrumb" href="index.html">← 返回每日报告首页</a>
 </div>
 </header>
@@ -959,6 +984,8 @@ def build_index(dates, extras, ctx):
     # 基本面页面由 run_all 的第 5 组（build_fundamentals.py --all）生成，必定存在。
     # 它跑在建站之后，所以这里不看 extras —— 否则永远加不上。
     nav += '<a class="pill" href="基本面/index.html">📊 基本面</a>'
+    if "基本面/search.html" in extras:
+        nav += '<a class="pill" href="基本面/search.html">🔍 个股检索</a>'
     for src_key, dst_key in BT_SOURCES:
         label = {"a": "A股", "etf": "ETF", "hk": "港股"}[dst_key]
         if f"backtest-{dst_key}.html" in extras:
@@ -1047,6 +1074,16 @@ def build_index(dates, extras, ctx):
                                   ctx.get("backtest", "")] if b]
     summary_html = "".join(summary_blocks) or '<div class="empty-line">暂无摘要数据，等待下一个交易日生成</div>'
 
+    # 检索入口只在页面真的生成时出现（extras 是生成成功的清单）
+    search_form = ""
+    if "基本面/search.html" in extras:
+        search_form = (
+            '<form class="qsearch" action="基本面/search.html" method="get" role="search">'
+            '<input type="search" name="q" autocomplete="off" aria-label="个股检索" '
+            'placeholder="🔍 查单只股票：代码 / 名称，如 600519、贵州茅台">'
+            '<button type="submit">检索</button></form>'
+        )
+
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -1055,6 +1092,7 @@ def build_index(dates, extras, ctx):
 <header><div class="head-wrap">
 <h1>📈 每日<span>市场洞察</span></h1>
 <p>大盘温度 · 板块景气 · 超跌机会 · 策略命中 · 价值标的</p>
+{search_form}
 <div class="stats">
 {day_chip}
 <span class="chip">📊 已收录 {len(dates)} 个交易日</span>
@@ -1107,9 +1145,36 @@ def main():
     if latest is None and dates:
         latest = dates[0][0]
         print("::warning::没有任何日期含 A 股报告，洞察页退化为使用其它市场的日期构建")
+    # 个股检索页（docs/基本面/search.html）。
+    # 在洞察页/首页之前生成：两处的检索入口都按「文件是否真的生成」决定出现，
+    # 生成失败时不能留下一个 404 的输入框。
+    # 数据取各市场**各自最新一天**的 metrics CSV —— 某个市场当天采集失败时，
+    # 仍能检索到它最近一次的指标，页头会分别标出三个市场的日期。
+    latest_by_market = {}
+    for date, keys in dates:
+        for key in ("a", "etf", "hk"):
+            if key in keys and key not in latest_by_market:
+                latest_by_market[key] = date
+    search_href = ""
+    try:
+        import stock_search
+        page = stock_search.build_page(BASE_DIR, latest_by_market)
+        if page:
+            sdir = os.path.join(DOCS_DIR, "基本面")
+            os.makedirs(sdir, exist_ok=True)
+            with open(os.path.join(sdir, "search.html"), "w", encoding="utf-8",
+                      newline="\n") as f:
+                f.write(page)
+            extras.append("基本面/search.html")
+            search_href = "基本面/search.html"
+        else:
+            print("::warning::个股检索页未生成（没有任何市场的 metrics CSV）")
+    except Exception as e:
+        print(f"[warn] 个股检索页构建失败: {type(e).__name__}: {e}")
+
     if latest:
         try:
-            insights_body = build_insights_page(latest)
+            insights_body = build_insights_page(latest, search_href=search_href)
         except Exception as e:  # 兜底，不让洞察页失败阻塞整个站点构建
             print(f"[warn] 市场洞察页构建失败: {type(e).__name__}: {e}")
             insights_body = ""
@@ -1137,6 +1202,7 @@ def main():
         print(f"::warning::名单降级：{warning}")
     for warning in ctx["stale"]:
         print(f"::warning::数据过期：{warning}")
+
     with open(os.path.join(DOCS_DIR, "index.html"), "w", encoding="utf-8") as f:
         f.write(build_index(dates, extras, ctx))
     n_reports = sum(len(k) for _, k in dates)
