@@ -122,6 +122,7 @@ jobs:
           python tests/test_backtest.py
           python tests/test_degradation.py
           python tests/test_search.py
+          python tests/test_metric_pages.py
           python tests/test_gate.py
           python tests/test_util.py
 

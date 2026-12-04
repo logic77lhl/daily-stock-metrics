@@ -1145,6 +1145,17 @@ def main():
     if latest is None and dates:
         latest = dates[0][0]
         print("::warning::没有任何日期含 A 股报告，洞察页退化为使用其它市场的日期构建")
+    # 行情指标档案页（docs/基本面/metric/）：ETF + 未收录财务的港股。
+    # 必须在检索页之前生成：检索页给这些标的的链接指向 metric/<代码>.html，
+    # 先生成页面再生成索引，链接才不会是「先有链接后有页面」。
+    try:
+        import metric_pages
+        n_metric = metric_pages.build_all(BASE_DIR, DOCS_DIR)
+        if n_metric:
+            print(f"行情指标档案页：{n_metric} 只 -> docs/基本面/metric/")
+    except Exception as e:
+        print(f"[warn] 行情指标档案页构建失败: {type(e).__name__}: {e}")
+
     # 个股检索页（docs/基本面/search.html）。
     # 在洞察页/首页之前生成：两处的检索入口都按「文件是否真的生成」决定出现，
     # 生成失败时不能留下一个 404 的输入框。

@@ -65,19 +65,32 @@ def test_page_contract() -> None:
             {"代码": "00700", "名称": "腾讯控股", "数据日期": iso, "日线J": "28.0",
              "周线J": "12.4", "月线J": "0.3", "最新价": "352.0", "涨跌幅": "3.23",
              "PE历史分位%": "", "PB历史分位%": "", "行业": ""},
+            {"代码": "00005", "名称": "汇丰控股", "数据日期": iso, "日线J": "61.0",
+             "周线J": "48.0", "月线J": "51.0", "最新价": "72.5", "涨跌幅": "-0.40",
+             "PE历史分位%": "", "PB历史分位%": "", "行业": ""},
         ])
         _write(os.path.join(root, "_pool_cache", "selected_hk.csv"),
-               [{"code": "00700", "name": "腾讯控股", "ind": "软件服务"}],
+               [{"code": "00700", "name": "腾讯控股", "ind": "软件服务"},
+                {"code": "00005", "name": "汇丰控股", "ind": "银行"}],
                fields=["code", "name", "ind"])
+        # 只有 00005 有财务缓存 → 它走基本面档案页，00700 走行情指标页
+        _write(os.path.join(root, "_fin_cache", "hk_fundamentals.csv"),
+               [{"code": "00005", "name": "汇丰控股", "REPORT_DATE": "2025-12-31",
+                 "REPORT_TYPE": "年报", "CURRENCY": "HKD",
+                 "OPERATE_INCOME": "100", "HOLDER_PROFIT": "20"}],
+               fields=["code", "name", "REPORT_DATE", "REPORT_TYPE", "CURRENCY",
+                       "OPERATE_INCOME", "HOLDER_PROFIT"])
 
         html = stock_search.build_page(
             root, {"a": iso, "etf": iso, "hk": iso})
 
         assert html, "有数据却生成了空页面"
-        assert html.count("<tr data-mkt=") == 4, "三市场 4 行应全部收录"
+        assert html.count("<tr data-mkt=") == 5, "三市场 5 行应全部收录"
         assert 'href="600519.html"' in html, "A 股名称必须链到档案页"
-        assert 'href="510300.html"' not in html, "ETF 没有档案页，不该给链接"
-        assert 'href="00700.html"' not in html, "港股没有档案页，不该给链接"
+        assert 'href="metric/510300.html"' in html, "ETF 必须链到行情指标页"
+        assert 'href="metric/00700.html"' in html, "无财务的港股必须链到行情指标页"
+        assert 'href="00005.html"' in html, "有财务的港股必须链到基本面档案页"
+        assert 'href="510300.html"' not in html, "ETF 没有基本面页，不该给这个链接"
         assert "白酒Ⅱ" in html, "A 股行业必须从 codes.csv 回填"
         assert "银行Ⅱ" in html, "第二只 A 股的行业也必须回填"
         assert "软件服务" in html, "港股行业必须从 selected_hk.csv 回填"
@@ -101,8 +114,8 @@ def test_page_contract() -> None:
         html2 = stock_search.build_page(root, {"a": iso})
         assert "<b>x</b>" not in html2 and "&lt;b&gt;x&lt;/b&gt;" in html2, \
             "名称未转义（外部数据直接进了 HTML）"
-        print("  [PASS] 检索页：三市场合并、A股行业回填、链接只给有档案页的代码、"
-              "无数据返回空串、名称已转义")
+        print("  [PASS] 检索页：三市场合并、A股行业回填、"
+              "每行都链到对应档案页（基本面 / 行情指标）、无数据返回空串、名称已转义")
     finally:
         shutil.rmtree(root, ignore_errors=True)
 

@@ -27,6 +27,8 @@ import os
 
 import site_theme
 
+import metric_pages
+
 # 市场键 → (显示名, 输出目录, data-mkt, 是否有个股档案页)
 _MARKETS = [
     ("a", "A股", "output", "a", True),
@@ -229,11 +231,16 @@ def collect(base_dir, latest_by_market):
 
     rows 里每项：
         market/code/name/industry/px/chg/j1/j2/j3/pe/pb/url
-    url 只有 A 股（且有档案页）才非空 —— ETF/港股目前没有单独页面，
-    给一个点进去也找不到该标的的链接，比不给链接更糟。
+
+    url 的三种落点：
+        * A 股 → `<代码>.html`（基本面档案页）
+        * 港股有财务 → `<代码>.html`（同一个渲染器）
+        * ETF / 港股无财务 → `metric/<代码>.html`（行情指标档案页）
+    每一行都要能点开 —— 这是检索页存在的前提。没有页面的行不再出现。
     """
-    pages = _stock_pages(base_dir)
+    a_pages = _stock_pages(base_dir)
     hk_ind = _hk_industry(base_dir)
+    hk_fund = metric_pages.hk_fundamental_codes(base_dir)
     rows = []
     dates = {}
     for key, label, out_dir, mkt, has_page in _MARKETS:
@@ -248,12 +255,15 @@ def collect(base_dir, latest_by_market):
             code = (r.get("代码") or "").strip()
             if not code:
                 continue
-            url = ""
-            if has_page and code in pages:
-                url = f"{code}.html"
+            if key == "a":
+                url = f"{code}.html" if code in a_pages else ""
+            elif key == "hk":
+                url = f"{code}.html" if code in hk_fund else f"metric/{code}.html"
+            else:
+                url = f"metric/{code}.html"
             industry = (r.get("行业") or "").strip()
             if not industry:
-                industry = pages.get(code, "") if key == "a" else (
+                industry = a_pages.get(code, "") if key == "a" else (
                     hk_ind.get(code, "") if key == "hk" else "")
             rows.append({
                 "market": label,
@@ -361,8 +371,8 @@ def build_page(base_dir, latest_by_market):
         '本页只覆盖站点跟踪的池子：A股 Top 池、ETF 名单、港股名单；'
         '池外的股票没有数据。</div>',
         '<div class="fn">'
-        'A股点名称进入基本面档案页（业绩 / 分红 / 估值 / 格雷厄姆七条）。'
-        'ETF 与港股目前只有指标，没有单独档案页。'
+        'A股与有财务数据的港股点名称进入基本面档案页（业绩 / 分红 / 估值 / 格雷厄姆七条）。'
+        'ETF 与未收录财务的港股进入行情指标档案页（走势 / KDJ / 均线 / 成交额）。'
         'J 值 &gt;100 标红、&lt;0 标蓝，只是位置描述，不构成买卖建议。'
         '</div>',
         site_theme.SORT_JS,
