@@ -72,9 +72,10 @@ def secucode(code: str) -> str:
     return f"{code}.{'SH' if code[0] == '6' else 'SZ'}"
 
 
-def _fetch(session, report, filt, size=500, sort="REPORT_DATE", asc=True,
+def _fetch(session, report, filt, size=50, sort="REPORT_DATE", asc=True,
            max_pages=None):
-    """翻页取数。max_pages 限制最多翻几页 —— 只想要「最新一行」时必须传 1。
+    """翻页取数。pageSize 保持 50（实测东财接口 >=100 返回「服务器繁忙」；
+    超过 50 行由下面的 pages 循环自动翻页拿全）。max_pages 限制最多翻几页 —— 只想要「最新一行」时必须传 1。
 
     踩过的坑：`fetch_one` 查名称/行业用 `size=1` 想要最新一条，
     但服务端按「总条数 ÷ 1」算出 `pages=120`，于是**为了拿 1 行翻了 120 页**，
