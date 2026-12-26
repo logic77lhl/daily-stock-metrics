@@ -349,6 +349,18 @@ def test_graham_criteria():
           b4[4]["status"] == graham.NA, b4[4]["note"])
 
 
+def test_secucode_maps_bj():
+    """北交所 920xxx/8xxxxx/4xxxxx 必须拼 .BJ（fetch_balance 曾写死 .SZ → 4 家静默无数据）。"""
+    import fetch_balance as fb
+    import fetch_fundamentals as ff
+    cases = {"600519": "600519.SH", "000333": "000333.SZ", "300750": "300750.SZ",
+             "920599": "920599.BJ", "920029": "920029.BJ", "920982": "920982.BJ", "920138": "920138.BJ",
+             "830799": "830799.BJ", "430047": "430047.BJ"}
+    for code, want in cases.items():
+        check(f"secucode {code} → {want}", fb.secucode(code) == want and ff.secucode(code) == want,
+              f"balance={fb.secucode(code)} fundamentals={ff.secucode(code)}")
+
+
 def main():
     print("=" * 68)
     print("基本面 / 定投 / 分组 口径自检")
@@ -360,7 +372,7 @@ def main():
                test_state_file_is_line_based_and_union_safe,
                test_annual_join_tool_golden,
                test_em_dc_distinguishes_empty_from_failure,
-               test_graham_criteria):
+               test_graham_criteria, test_secucode_maps_bj):
         try:
             fn()
         except Exception as exc:

@@ -124,9 +124,21 @@ def _num(v):
     return int(f) if abs(f) >= 1 else f
 
 
+def secucode(code: str) -> str:
+    """东财 secucode：沪市 .SH、深市 .SZ、北交所（4/8/92 开头）.BJ。
+
+    与 fetch_fundamentals.secucode 保持一致。原来这里写死 `SH if code[0]=='6' else SZ`，
+    于是 920xxx 北交所被拼成 `.SZ`，接口返回空 → 4 家北交所静默没有资产负债表。
+    """
+    code = str(code).zfill(6)
+    if code.startswith(("4", "8", "92")):
+        return f"{code}.BJ"
+    return f"{code}.{'SH' if code[0] == '6' else 'SZ'}"
+
+
 def fetch_one(session, code, tpl_cache):
-    secucode = f"{code}.{'SH' if code[0] == '6' else 'SZ'}"
-    key, rows = detect_template(session, secucode, tpl_cache)
+    secu = secucode(code)
+    key, rows = detect_template(session, secu, tpl_cache)
     if not rows:
         return None, []
     out = []
@@ -141,8 +153,7 @@ def fetch_one(session, code, tpl_cache):
 
 def fetch_splits(session, code):
     """送转股历史。算 10 年 EPS 增长必须用它还原股本变动。"""
-    secucode = f"{code}.{'SH' if code[0] == '6' else 'SZ'}"
-    rows = _get(session, "RPT_SHAREBONUS_DET", secucode, size=200)
+    rows = _get(session, "RPT_SHAREBONUS_DET", secucode(code), size=200)
     out = []
     for r in rows:
         rd = (r.get("REPORT_DATE") or "")[:10]
@@ -279,7 +290,7 @@ def main(argv=None):
         json.dump(tpl_cache, fh, ensure_ascii=False, indent=1, sort_keys=True)
 
     from collections import Counter
-    cnt = Counter(tpl_cache.get(f"{str(c).zfill(6)}.{'SH' if str(c).zfill(6)[0] == '6' else 'SZ'}") for c in pool)
+    cnt = Counter(tpl_cache.get(secucode(c)) for c in pool)
     print(f"完成：成功 {ok}、失败 {fail}；"
           f"{len(all_rows)} 行资产负债表 / {len(split_rows)} 行分红送转")
     print("  " + em_dc.stats_line())
