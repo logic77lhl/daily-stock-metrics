@@ -69,6 +69,8 @@ def _num(v):
 
 def secucode(code: str) -> str:
     code = str(code).zfill(6)
+    if code.startswith(("4", "8", "92")):
+        return f"{code}.BJ"
     return f"{code}.{'SH' if code[0] == '6' else 'SZ'}"
 
 
