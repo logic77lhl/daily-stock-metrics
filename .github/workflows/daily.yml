@@ -198,6 +198,25 @@ jobs:
           echo "::error::push 连续失败，请检查分支保护或并发提交"
           exit 1
 
+      # 采集/基本面缓存落盘后，直接推观企仓库重建公司卡片与每日交付页
+      # （观企不再用多档 cron 轮询本仓；Token 为本仓 Actions Secret）
+      - name: Push Guanqi daily delivery
+        if: success() && steps.pipeline.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GUANQI_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::未配置 GUANQI_DISPATCH_TOKEN，跳过推送观企"
+            exit 0
+          fi
+          DAY=$(python -c "import glob,os; fs=sorted(glob.glob('output/*/DONE')); print(os.path.basename(os.path.dirname(fs[-1])) if fs else '')")
+          echo "推送观企：as_of=$DAY，DSM run=${{ github.run_id }}"
+          gh api repos/logic77lhl/china-quality-equity-research/actions/workflows/daily-delivery.yml/dispatches \
+            -X POST -f ref=main \
+            -f "inputs[as_of]=$DAY" \
+            -f "inputs[dsm_run_id]=${{ github.run_id }}" \
+            -f "inputs[dsm_sha]=${{ github.sha }}"
+
       # 诊断要留痕：fetch 层的重试明细以前只进 stdout，仓库里的 run_*.log
       # 只有三行，事后完全无法判断「重试了几次、哪个主机失败」。
       # run_all_summary.json 是各步骤的返回码与耗时 —— 一眼看出时间花在哪一步。
