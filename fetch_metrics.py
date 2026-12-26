@@ -189,12 +189,19 @@ def secid(code):
     return f"0.{code}"
 
 
+def is_bj(code) -> bool:
+    c = str(code).strip()
+    return c.startswith(("4", "8", "92")) and len(c) == 6
+
+
 def tx_symbol(code, market="A"):
     if market == "HK":
         return f"hk{str(code).zfill(5)}"
     code = str(code).zfill(6)
     if code.startswith(("5", "6")):
         return f"sh{code}"
+    if is_bj(code):
+        return f"bj{code}"
     return f"sz{code}"
 
 
@@ -202,6 +209,8 @@ def secucode(code):
     code = str(code).zfill(6)
     if code.startswith("6"):
         return f"{code}.SH"
+    if is_bj(code):
+        return f"{code}.BJ"
     return f"{code}.SZ"
 
 
@@ -239,6 +248,54 @@ def _kline_rows(klines):
     return rows
 
 
+SINA_KLINE_URL = (
+    "https://quotes.sina.cn/cn/api/jsonp_v2.php/var/CN_MarketDataService.getKLineData"
+)
+
+
+def _fetch_sina_daily(session, code, bars=800, attempts=3):
+    """新浪日 K（北交所兜底源）：返回与腾讯日线一致的 DataFrame(date/open/close/high/low/volume)。"""
+    import json as json_mod
+    sym = "bj" + str(code).zfill(6)
+    params = {"symbol": sym, "scale": "240", "ma": "no", "datalen": str(min(int(bars), 1023))}
+    last_err = None
+    for attempt in range(attempts):
+        try:
+            r = session.get(
+                SINA_KLINE_URL, params=params,
+                headers={"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"},
+                timeout=(5, 15),
+            )
+            r.raise_for_status()
+            raw = r.text
+            i, j = raw.find("["), raw.rfind("]")
+            if i < 0 or j <= i:
+                raise ValueError(f"{sym} 新浪响应非数组: {raw[:60]!r}")
+            items = json_mod.loads(raw[i:j + 1])
+            rows = [{
+                "date": str(x["day"])[:10],
+                "open": float(x["open"]),
+                "close": float(x["close"]),
+                "high": float(x["high"]),
+                "low": float(x["low"]),
+                "volume": float(x.get("volume") or 0),
+            } for x in items]
+            rows.sort(key=lambda x: x["date"])
+            # 同日去重
+            dedup = {}
+            for row in rows:
+                dedup[row["date"]] = row
+            rows = [dedup[k] for k in sorted(dedup)]
+            if len(rows) < 5:
+                raise ValueError(f"{sym} 新浪日线不足 5 根: {len(rows)}")
+            return pd.DataFrame(rows[-min(int(bars), len(rows)):])
+        except Exception as exc:
+            last_err = exc
+            if attempt < attempts - 1:
+                time.sleep(min(2 ** attempt, 4))
+    raise last_err if last_err is not None else RuntimeError(f"{sym} 新浪日K失败")
+
+
 def fetch_kline(session, code, period, bars=800, market="A", attempts=3):
     """取前复权 K 线。
 
@@ -255,6 +312,13 @@ def fetch_kline(session, code, period, bars=800, market="A", attempts=3):
        `TypeError: exceptions must derive from BaseException`，把真实原因盖掉。
     """
     sym = tx_symbol(code, market)
+    if sym.startswith("bj") and period == "daily":
+        # 腾讯 fqkline 对北交所 920 新代码段只返回 1 根当日 bar（无历史序列），
+        # 直接用新浪日 K（不复权）取足够长序列计算 KDJ-J；失败再走腾讯兜底。
+        try:
+            return _fetch_sina_daily(session, code, bars=bars)
+        except Exception:
+            pass
     per = TX_PERIOD[period]
     params = {"param": f"{sym},{per},,,{bars},qfq"}
     last_err = None
@@ -556,7 +620,14 @@ def _process_one(row, market, col_names, out_csv, log_file, write_lock,
             if row.get("PB_MRQ") is not None and pd.notna(row.get("PB_MRQ")):
                 rec["PB_MRQ"] = round(float(row["PB_MRQ"]), 2)
         else:
-            val = fetch_valuation(session, code)
+            if is_bj(code):
+                # 北交所估值接口若被限流/无数据，不拖累已经算出的 J 值落盘
+                try:
+                    val = fetch_valuation(session, code)
+                except Exception:
+                    val = None
+            else:
+                val = fetch_valuation(session, code)
             if val is not None:
                 val["PE_TTM"] = pd.to_numeric(val["PE_TTM"], errors="coerce")
                 val["PB_MRQ"] = pd.to_numeric(val["PB_MRQ"], errors="coerce")
