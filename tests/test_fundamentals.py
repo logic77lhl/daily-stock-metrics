@@ -361,6 +361,34 @@ def test_secucode_maps_bj():
               f"balance={fb.secucode(code)} fundamentals={ff.secucode(code)}")
 
 
+def test_cashflow_contract():
+    """现金流量表：G→B→I→S 四套模板；只留 Q4 + 最新一期；9 列契约；缓存金样例。"""
+    import fetch_cashflow as fc
+    check("现金流模板顺序 G→B→I→S", [k for k, _ in fc.TEMPLATES] == ["G", "B", "I", "S"])
+    check("现金流 9 列契约",
+          fc.HEADER == ["code", "template", "reportDate", "NETCASH_OPERATE", "CONSTRUCT_LONG_ASSET",
+                        "NETCASH_INVEST", "NETCASH_FINANCE", "CCE_ADD", "PAY_ALL_TAX"], str(fc.HEADER))
+    rows = [{"reportDate": d} for d in ("2023-12-31", "2024-03-31", "2024-12-31", "2025-09-30", "2026-09-30")]
+    kept = [r["reportDate"] for r in fc.keep_rows(rows)]
+    check("现金流留存：全部年报 + 最新一期（去重升序）",
+          kept == ["2023-12-31", "2024-12-31", "2026-09-30"], str(kept))
+    kept2 = [r["reportDate"] for r in fc.keep_rows([{"reportDate": "2024-12-31"}, {"reportDate": "2025-12-31"}])]
+    check("现金流留存：最新一期恰为年报时不重复", kept2 == ["2024-12-31", "2025-12-31"], str(kept2))
+    check("现金流 secucode 北交所 .BJ", fc.secucode("920599") == "920599.BJ" and fc.secucode("600519") == "600519.SH")
+    p = os.path.join(BASE, "_fin_cache", "cashflow.csv")
+    if os.path.exists(p):
+        import csv as _csv
+        with open(p, encoding="utf-8-sig", newline="") as fh:
+            cache = {(r["code"], r["reportDate"]): r for r in _csv.DictReader(fh)}
+        g = cache.get(("600519", "2025-12-31"), {})
+        i = cache.get(("601318", "2025-12-31"), {})
+        check("现金流金样例：茅台 2025 OCF 615.22 亿 / capex 31.28 亿",
+              g.get("NETCASH_OPERATE") == "61522204989" and g.get("CONSTRUCT_LONG_ASSET") == "3127594916",
+              f"ocf={g.get('NETCASH_OPERATE')} capex={g.get('CONSTRUCT_LONG_ASSET')}")
+        check("现金流金样例：平安 2025 OCF 6586.32 亿（真值，非净现比估算 5607.6 亿）",
+              i.get("NETCASH_OPERATE") == "658632000000", f"ocf={i.get('NETCASH_OPERATE')}")
+
+
 def main():
     print("=" * 68)
     print("基本面 / 定投 / 分组 口径自检")
@@ -372,7 +400,7 @@ def main():
                test_state_file_is_line_based_and_union_safe,
                test_annual_join_tool_golden,
                test_em_dc_distinguishes_empty_from_failure,
-               test_graham_criteria, test_secucode_maps_bj):
+               test_graham_criteria, test_secucode_maps_bj, test_cashflow_contract):
         try:
             fn()
         except Exception as exc:

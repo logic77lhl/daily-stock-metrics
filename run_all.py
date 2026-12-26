@@ -84,6 +84,9 @@ STEPS: tuple[Step, ...] = (
     # 慢变量（季报节奏）；--refresh 只抓 fundamentals.csv 里报告期更新的那几只，
     # 实测无事可做时 0 请求。
     Step("资产负债表", ("fetch_balance.py", "--refresh"), 600, True, group=3),
+    # 现金流量表（OCF / capex -> FCF）：与资产负债表同组串行（也写 _fin_cache）。
+    # --refresh 只抓 fundamentals 报告期已更新的那几只；无事可做时 0 请求。
+    Step("现金流", ("fetch_cashflow.py", "--refresh"), 600, True, group=3),
     # 港股财务：与资产负债表同组（也写 _fin_cache，串行执行）。
     # 100 只 × 1 请求 ≈ 23 秒；无事可做时直接跳过。
     Step("港股财务", ("fetch_hk_fundamentals.py", "--refresh"), 600, True, group=3),

@@ -29,6 +29,9 @@
 | `fetch_top100.py` | 步骤1：获取 A股市值前100（东方财富） |
 | `fetch_metrics.py` | 步骤2：算 KDJ-J（腾讯K线）+ PE/PB 历史分位（东方财富估值） |
 | `trading_calendar.py` | **唯一**的交易日判断入口：目标日推导 + 节假日表 + `plan` 子命令 |
+| `fetch_fundamentals.py` | 观察池基本面缓存 `_fin_cache/fundamentals.csv`（主营指标，季频增量） |
+| `fetch_balance.py` | 观察池资产负债表缓存 `_fin_cache/balance.csv`（G→B→I→S 四套模板 + 送转股 `splits.csv`） |
+| `fetch_cashflow.py` | 观察池现金流量表缓存 `_fin_cache/cashflow.csv`（OCF / capex，供 FCF = OCF − capex） |
 | `quality.py` | 数据质量门 + DONE 标记（唯一出口）；校验行数/成功率/填充率/**数据日期** |
 | `gate.py` | **唯一**的完成门/红绿裁决：目标交易日校验 + 回看窗口空洞检测 |
 | `http_util.py` | 统一 HTTP 层：Session 复用、退避重试、`HostPool` 主机退役、等待预算 |
