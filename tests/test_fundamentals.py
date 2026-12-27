@@ -449,6 +449,41 @@ def test_drawdown_52w():
           str(fm.FIELDS[-4:]))
 
 
+def test_sbc_contract():
+    """股份支付费用静态缓存 sbc.csv：2025 年报附注抽取（含权益+现金结算），缺失/未识别留空而非 0。"""
+    import csv as _csv
+    p = os.path.join(BASE, "_fin_cache", "sbc.csv")
+    check("sbc.csv 存在", os.path.exists(p), p)
+    if not os.path.exists(p):
+        return
+    with open(p, encoding="utf-8-sig", newline="") as fh:
+        rd = _csv.DictReader(fh)
+        cols = rd.fieldnames
+        rows = list(rd)
+    check("sbc.csv 列契约", cols == ["code", "fiscal_year", "status", "sbc_yuan", "source", "confidence"], str(cols))
+    check("sbc.csv 覆盖 178 家且代码唯一、年度=2025",
+          len(rows) == 178 and len({r["code"] for r in rows}) == 178 and all(r["fiscal_year"] == "2025" for r in rows),
+          f"n={len(rows)}")
+    from collections import Counter
+    cnt = Counter(r["status"] for r in rows)
+    check("sbc 分布：found 92 / none 84 / unparsed 1 / missing 1",
+          (cnt.get("found"), cnt.get("none"), cnt.get("unparsed"), cnt.get("missing")) == (92, 84, 1, 1), str(dict(cnt)))
+    by = {r["code"]: r for r in rows}
+    gold = {
+        "000333": "873319000.00", "000651": "1459701844.80", "002050": "99801457.34",
+        "002594": "911981000.00", "300760": "4768835.00", "600941": "200000000.00",
+        "601728": "947526224.40", "601899": "225989411.00", "300750": "-82524000.00",
+        "002463": "252077430.00", "600600": "195413.00", "920138": "66480202.92",
+        "920029": "5909699.29", "920599": "4810000.00",
+    }
+    for c, want in gold.items():
+        check(f"sbc 金样例 {c} = {want}", by.get(c, {}).get("sbc_yuan") == want, str(by.get(c)))
+    check("sbc none 行金额为 0，unparsed/missing 金额留空",
+          all(r["sbc_yuan"] == "0" for r in rows if r["status"] == "none")
+          and all(r["sbc_yuan"] == "" for r in rows if r["status"] in ("unparsed", "missing")),
+          "check none/blank")
+
+
 def main():
     print("=" * 68)
     print("基本面 / 定投 / 分组 口径自检")
@@ -461,7 +496,7 @@ def main():
                test_annual_join_tool_golden,
                test_em_dc_distinguishes_empty_from_failure,
                test_graham_criteria, test_secucode_maps_bj, test_cashflow_contract,
-               test_income_contract, test_drawdown_52w):
+               test_income_contract, test_drawdown_52w, test_sbc_contract):
         try:
             fn()
         except Exception as exc:

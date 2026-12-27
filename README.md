@@ -33,6 +33,7 @@
 | `fetch_balance.py` | 观察池资产负债表缓存 `_fin_cache/balance.csv`（G→B→I→S 四套模板 + 送转股 `splits.csv`） |
 | `fetch_cashflow.py` | 观察池现金流量表缓存 `_fin_cache/cashflow.csv`（OCF / capex，供 FCF = OCF − capex） |
 | `fetch_income.py` | 观察池利润表缓存 `_fin_cache/income.csv`（利润总额 / 利息费用 / 资产减值与信用减值损失，供 EBIT 利息保障与减值口径） |
+| `_fin_cache/sbc.csv` | 观察池 **2025 年报股份支付费用**静态缓存（178 家：found 92 / none 84 / unparsed 1 / missing 1；由年报附注一次性抽取，含权益结算+现金结算，缺失留空不填 0；供观企卡片「股份支付/归母」展示，不随每日 CI 重算） |
 | `quality.py` | 数据质量门 + DONE 标记（唯一出口）；校验行数/成功率/填充率/**数据日期** |
 | `gate.py` | **唯一**的完成门/红绿裁决：目标交易日校验 + 回看窗口空洞检测 |
 | `http_util.py` | 统一 HTTP 层：Session 复用、退避重试、`HostPool` 主机退役、等待预算 |
