@@ -125,6 +125,7 @@ jobs:
           python tests/test_metric_pages.py
           python tests/test_gate.py
           python tests/test_util.py
+          python tests/test_fundamentals.py
 
       # 目标日的**唯一**判断入口。输出 target_a/target_hk（应采集的交易日）与
       # expected_a/expected_hk（gate 要求必须存在 DONE 的交易日）。
