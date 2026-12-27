@@ -65,7 +65,7 @@
 | **真实原因** | 报表名是**行业级**的：一般工商业 G / 银行 B / 保险 I / 券商 S。银行用 B 表（221 字段），根本没有「流动资产/流动负债」这两个科目 |
 | **怎么发现** | 不满足于「空」，继续试 `BBALANCE` / `IBALANCE` / `SBALANCE` |
 | **判据** | **不要因为一个报表名返回空就断定「数据不可用」**。这是 `zhihu-web` skill 那条教训的同构版本：「签名要求是端点级的，不是路径前缀级的」—— 报表要求是**行业级**的，不是全局的 |
-| **同构** | 现金流量表同样是四套：`RPT_F10_FINANCE_{G,B,I,S}CASHFLOW`（`fetch_cashflow.py`，G→B→I→S 探测，字段 `NETCASH_OPERATE` / `CONSTRUCT_LONG_ASSET`）；北交所 920xxx 必须 `.BJ` 后缀（`fetch_balance.secucode`，原写死 `.SZ` 漏了 4 家） |
+| **同构** | 现金流量表同样是四套：`RPT_F10_FINANCE_{G,B,I,S}CASHFLOW`（`fetch_cashflow.py`，G→B→I→S 探测，字段 `NETCASH_OPERATE` / `CONSTRUCT_LONG_ASSET`）；利润表四套 `RPT_F10_FINANCE_{G,B,I,S}INCOME`（`fetch_income.py`，实测 G 对全样本有数据，仍按 G→B→I→S 兜底；减值字段 `*_LOSS` 损失为正、`*_INCOME` 损失为负，只填一套）；北交所 920xxx 必须 `.BJ` 后缀（`fetch_balance.secucode`，原写死 `.SZ` 漏了 4 家） |
 
 ### 7. 港股代码 5 位，A 股 6 位
 

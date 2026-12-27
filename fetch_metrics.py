@@ -35,6 +35,8 @@ FIELDS = [
     "成交额(亿)",
     "PE5年分位%", "PB5年分位%",
     "行业",
+    # 52 周回撤（日线尾窗口 ~250 根的最高/最低，现价距 52 周最高 = (现价 ÷ 52周最高 − 1)×100，负值）
+    "52周最高", "52周最低", "距52周高%",
 ]
 
 HEADERS = http_util.EM_HEADERS
@@ -434,6 +436,31 @@ def volume_ratio(df, n=5):
     return round(float(vol.iloc[-1] / base), 2)
 
 
+# 52 周 = 250 个交易日；上市不足 60 根日线（约 3 个月）不给 52 周口径（不是「回撤 0%」）。
+WEEK52_BARS = 250
+WEEK52_MIN_BARS = 60
+
+
+def drawdown_52w(df, window=WEEK52_BARS, min_bars=WEEK52_MIN_BARS):
+    """从日线尾窗口算 (52周最高, 52周最低, 距52周高%)。
+
+    最高/最低取窗口内的最高价/最低价（不是收盘价，与行情软件「52周最高/最低」一致）；
+    距52周高% = (最新收盘 ÷ 52周最高 − 1) × 100，恒 ≤ 0（-30 表示较 52 周高点回撤 30%）。
+    窗口不足 min_bars 根 → 三个值均 None（不拿不足一年的区间冒充 52 周）。
+    """
+    if df is None or len(df) < min_bars:
+        return None, None, None
+    tail = df.tail(window)
+    hi = tail["high"].max()
+    lo = tail["low"].min()
+    close = df["close"].iloc[-1]
+    if pd.isna(hi) or pd.isna(lo) or pd.isna(close) or hi <= 0:
+        return None, None, None
+    hi, lo = round(float(hi), 2), round(float(lo), 2)
+    off = round((float(close) / hi - 1) * 100, 2)
+    return hi, lo, off
+
+
 def fetch_valuation(session, code, columns="TRADE_DATE,PE_TTM,PB_MRQ"):
     """东财估值历史序列。
 
@@ -612,6 +639,7 @@ def _process_one(row, market, col_names, out_csv, log_file, write_lock,
             rec["MA20"], rec["MA60"], rec["双均线多头"], rec["价距MA20%"] = ma_values(daily_df)
             rec["量比"] = volume_ratio(daily_df)
             rec["量比30"] = volume_ratio(daily_df, n=30)
+            rec["52周最高"], rec["52周最低"], rec["距52周高%"] = drawdown_52w(daily_df)
         rec["成交额(亿)"] = _amount_of(row, col_names)
 
         if market == "HK":

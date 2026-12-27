@@ -389,6 +389,66 @@ def test_cashflow_contract():
               i.get("NETCASH_OPERATE") == "658632000000", f"ocf={i.get('NETCASH_OPERATE')}")
 
 
+def test_income_contract():
+    """利润表：G→B→I→S 四套模板；只留 Q4 + 最新一期；12 列契约；金样例。"""
+    import fetch_income as fi
+    check("利润表模板顺序 G→B→I→S", [k for k, _ in fi.TEMPLATES] == ["G", "B", "I", "S"])
+    check("利润表 12 列契约",
+          fi.HEADER == ["code", "template", "reportDate", "OPERATE_PROFIT", "TOTAL_PROFIT",
+                        "FINANCE_EXPENSE", "INTEREST_EXPENSE", "FE_INTEREST_EXPENSE",
+                        "ASSET_IMPAIRMENT_LOSS", "CREDIT_IMPAIRMENT_LOSS",
+                        "ASSET_IMPAIRMENT_INCOME", "CREDIT_IMPAIRMENT_INCOME"], str(fi.HEADER))
+    rows = [{"reportDate": d} for d in ("2024-03-31", "2024-12-31", "2025-09-30", "2025-12-31", "2026-09-30")]
+    kept = [r["reportDate"] for r in fi.keep_rows(rows)]
+    check("利润表留存：全部年报 + 最新一期（去重升序）",
+          kept == ["2024-12-31", "2025-12-31", "2026-09-30"], str(kept))
+    check("利润表 secucode 北交所 .BJ",
+          fi.secucode("920599") == "920599.BJ" and fi.secucode("600519") == "600519.SH")
+    p = os.path.join(BASE, "_fin_cache", "income.csv")
+    if os.path.exists(p):
+        import csv as _csv
+        with open(p, encoding="utf-8-sig", newline="") as fh:
+            cache = {(r["code"], r["reportDate"]): r for r in _csv.DictReader(fh)}
+        g = cache.get(("600519", "2025-12-31"), {})
+        m = cache.get(("000333", "2025-12-31"), {})
+        i = cache.get(("601398", "2025-12-31"), {})
+        check("利润表金样例：茅台 2025 利润总额 1147.55 亿 / 财务费用 -8.15 亿 / 财务费用利息费用 0.29 亿",
+              g.get("TOTAL_PROFIT") == "114755261605" and g.get("FINANCE_EXPENSE") == "-815240284"
+              and g.get("FE_INTEREST_EXPENSE") == "28734948",
+              f"TOTAL_PROFIT={g.get('TOTAL_PROFIT')} FINANCE={g.get('FINANCE_EXPENSE')} FE_INT={g.get('FE_INTEREST_EXPENSE')}")
+        check("利润表金样例：美的 2025 资产减值收益 -11.56 亿 / 信用减值收益 -3.56 亿（*_INCOME 损失为负）",
+              m.get("ASSET_IMPAIRMENT_INCOME") == "-1156469000"
+              and m.get("CREDIT_IMPAIRMENT_INCOME") == "-355860000"
+              and m.get("FE_INTEREST_EXPENSE") == "2211331000",
+              f"AI={m.get('ASSET_IMPAIRMENT_INCOME')} CI={m.get('CREDIT_IMPAIRMENT_INCOME')} FE_INT={m.get('FE_INTEREST_EXPENSE')}")
+        check("利润表金样例：工行 2025 信用减值损失 1329.73 亿（*_LOSS 损失为正）/ 利息费用 6967.05 亿",
+              i.get("CREDIT_IMPAIRMENT_LOSS") == "132973000000"
+              and i.get("INTEREST_EXPENSE") == "696705000000" and not i.get("FE_INTEREST_EXPENSE"),
+              f"CL={i.get('CREDIT_IMPAIRMENT_LOSS')} INT={i.get('INTEREST_EXPENSE')}")
+
+
+def test_drawdown_52w():
+    """52 周回撤：(现价 ÷ 250 日最高 − 1)×100；只看尾 250 根；不足 60 根为 None（不是 0%）。"""
+    import pandas as pd
+    import fetch_metrics as fm
+    n = 300
+    df = pd.DataFrame({"date": [f"d{i}" for i in range(n)], "open": 10.0,
+                       "close": [10.0] * n, "high": [10.5] * n, "low": [9.5] * n,
+                       "volume": [1.0] * n})
+    df.loc[10, "high"] = 99.0     # 尾 250 根之外 → 不能算进 52 周最高
+    df.loc[200, "high"] = 20.0
+    df.loc[220, "low"] = 5.0
+    hi, lo, off = fm.drawdown_52w(df)
+    check("52周回撤：窗口=尾250根、区间用 high/low、距高为负",
+          (hi, lo, off) == (20.0, 5.0, -50.0), f"得到 {(hi, lo, off)}")
+    check("52周回撤：不足 60 根 → 全部 None",
+          fm.drawdown_52w(df.tail(59)) == (None, None, None),
+          str(fm.drawdown_52w(df.tail(59))))
+    check("52周回撤：指标表已含 3 列",
+          all(k in fm.FIELDS for k in ("52周最高", "52周最低", "距52周高%")),
+          str(fm.FIELDS[-4:]))
+
+
 def main():
     print("=" * 68)
     print("基本面 / 定投 / 分组 口径自检")
@@ -400,7 +460,8 @@ def main():
                test_state_file_is_line_based_and_union_safe,
                test_annual_join_tool_golden,
                test_em_dc_distinguishes_empty_from_failure,
-               test_graham_criteria, test_secucode_maps_bj, test_cashflow_contract):
+               test_graham_criteria, test_secucode_maps_bj, test_cashflow_contract,
+               test_income_contract, test_drawdown_52w):
         try:
             fn()
         except Exception as exc:

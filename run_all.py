@@ -87,6 +87,9 @@ STEPS: tuple[Step, ...] = (
     # 现金流量表（OCF / capex -> FCF）：与资产负债表同组串行（也写 _fin_cache）。
     # --refresh 只抓 fundamentals 报告期已更新的那几只；无事可做时 0 请求。
     Step("现金流", ("fetch_cashflow.py", "--refresh"), 600, True, group=3),
+    # 利润表（利润总额 / 利息费用 / 资产减值与信用减值损失 -> EBIT 利息保障、减值口径）：
+    # 与资产负债表/现金流同组串行（也写 _fin_cache）；--refresh 无事可做时 0 请求。
+    Step("利润表", ("fetch_income.py", "--refresh"), 600, True, group=3),
     # 港股财务：与资产负债表同组（也写 _fin_cache，串行执行）。
     # 100 只 × 1 请求 ≈ 23 秒；无事可做时直接跳过。
     Step("港股财务", ("fetch_hk_fundamentals.py", "--refresh"), 600, True, group=3),
