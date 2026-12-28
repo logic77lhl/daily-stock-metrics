@@ -1,0 +1,18 @@
+2026-12-28 16:35:31  ===== 开始每日A股指标任务 2026-12-28 =====
+2026-12-28 16:35:31  步骤1: 获取 A股市值前100…
+2026-12-28 16:35:33  步骤1完成 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output/2026-12-28/top100_2026-12-28.csv（名单来源: eastmoney，耗时 2s）
+2026-12-28 16:35:33  步骤2: 计算 KDJ-J(日/周/月) 及估值…
+2026-12-28 16:35:33  观察池: 共448只(含历史追踪348只) -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output/2026-12-28/tracked_2026-12-28.csv
+2026-12-28 16:35:33  待处理 448 条，并发数 16
+2026-12-28 16:36:26  共享价格序列：448 只写入 /tmp/dsm-prices-588q6ydz/output.csv（回测将直接读它，省掉 448 次重复请求）
+2026-12-28 16:36:26  全部完成：成功 448/448，失败 0，数据日期 2026-12-28，结果已写入 /home/runner/work/daily-stock-metrics/daily-stock-metrics/output/2026-12-28/metrics_2026-12-28.csv
+2026-12-28 16:36:26  步骤2完成 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output/2026-12-28/metrics_2026-12-28.csv（成功 448/448，失败 0）
+2026-12-28 16:36:26  步骤2.5: 获取全市场大盘温度（活跃市值指标）…
+2026-12-28 16:36:41  步骤2.5失败(不影响主流程): HTTPError: 502 Server Error: Bad Gateway for url: https://1.push2delay.eastmoney.com/api/qt/clist/get?pn=13&pz=500&po=1&np=1&fltt=2&invt=2&fid=f20&fs=m%3A0+t%3A6%2Cm%3A0+t%3A80%2Cm%3A1+t%3A2%2Cm%3A1+t%3A23%2Cm%3A0+t%3A81+s%3A2048&fields=f12%2Cf14%2Cf2%2Cf3%2Cf6%2Cf8%2Cf20%2Cf21
+2026-12-28 16:36:41  步骤2.6: 本地聚合 → 行业板块温度 / 大盘宽度仪表盘 / 机会榜
+2026-12-28 16:36:41    - 板块温度: 10 个行业
+2026-12-28 16:36:41    - 机会榜: 超跌 30 / 超买 30
+2026-12-28 16:36:41  步骤2.6完成
+2026-12-28 16:36:41  步骤3: 生成 HTML 总结报告…
+2026-12-28 16:36:41  步骤3完成 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output/2026-12-28/report_2026-12-28.html
+2026-12-28 16:36:41  ===== 全部完成 2026-12-28（邮件由流水线末尾统一发送）=====
