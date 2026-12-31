@@ -1,8 +1,9 @@
 status=ok
-date=2026-10-21
+date=2026-12-31
 market=ETF
-rows=65
+rows=74
 success_ratio=1.0000
 fill=1.0000
-generated_at=2026-10-21 16:36:16
+generated_at=2026-12-31 16:35:47
 universe=eastmoney
+degraded=false

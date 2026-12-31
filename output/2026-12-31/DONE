@@ -1,9 +1,10 @@
 status=ok
-date=2026-10-21
+date=2026-12-31
 market=A股
-rows=115
+rows=449
 success_ratio=1.0000
 fill=1.0000
-generated_at=2026-10-21 16:35:58
+generated_at=2026-12-31 16:36:30
 universe=eastmoney
+degraded=false
 stats_success_ratio=1.0000
