@@ -130,3 +130,13 @@
 2027-01-02 03:31:13  步骤3: 生成 HTML 总结报告…
 2027-01-02 03:31:13  步骤3完成 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output_etf/2027-01-01/report_2027-01-01.html
 2027-01-02 03:31:13  数据质量门未通过：{'行数足够': True, '抓取成功率': True, '关键列填充': True, '数据日期一致': False, '数据日期详情': '实际 2026-12-31 / 期望 2027-01-01'}
+2027-01-02 06:29:19  ===== 开始每日ETF指标任务 2027-01-01 =====
+2027-01-02 06:29:19  步骤1已存在，跳过 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output_etf/2027-01-01/etf_list_2027-01-01.csv
+2027-01-02 06:29:19  步骤2: 计算 KDJ-J(日/周/月) 及估值…
+2027-01-02 06:29:19  观察池: 共74只(含历史追踪13只) -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output_etf/2027-01-01/tracked_2027-01-01.csv
+2027-01-02 06:29:19  检测到已完成 74 条，跳过续跑
+2027-01-02 06:29:19  全部完成：成功 74/74，失败 0，数据日期 2026-12-31，结果已写入 /home/runner/work/daily-stock-metrics/daily-stock-metrics/output_etf/2027-01-01/metrics_2027-01-01.csv
+2027-01-02 06:29:19  步骤2完成 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output_etf/2027-01-01/metrics_2027-01-01.csv（成功 74/74，失败 0）
+2027-01-02 06:29:19  步骤3: 生成 HTML 总结报告…
+2027-01-02 06:29:19  步骤3完成 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output_etf/2027-01-01/report_2027-01-01.html
+2027-01-02 06:29:19  数据质量门未通过：{'行数足够': True, '抓取成功率': True, '关键列填充': True, '数据日期一致': False, '数据日期详情': '实际 2026-12-31 / 期望 2027-01-01'}
