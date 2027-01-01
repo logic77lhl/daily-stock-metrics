@@ -1,0 +1,18 @@
+2027-01-01 16:35:24  ===== 开始每日A股指标任务 2027-01-01 =====
+2027-01-01 16:35:24  步骤1: 获取 A股市值前100…
+2027-01-01 16:35:27  步骤1完成 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output/2027-01-01/top100_2027-01-01.csv（名单来源: eastmoney，耗时 2s）
+2027-01-01 16:35:27  步骤2: 计算 KDJ-J(日/周/月) 及估值…
+2027-01-01 16:35:27  观察池: 共449只(含历史追踪349只) -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output/2027-01-01/tracked_2027-01-01.csv
+2027-01-01 16:35:27  待处理 449 条，并发数 16
+2027-01-01 16:36:21  共享价格序列：449 只写入 /tmp/dsm-prices-3viq8ekv/output.csv（回测将直接读它，省掉 449 次重复请求）
+2027-01-01 16:36:21  全部完成：成功 449/449，失败 0，数据日期 2026-12-31，结果已写入 /home/runner/work/daily-stock-metrics/daily-stock-metrics/output/2027-01-01/metrics_2027-01-01.csv
+2027-01-01 16:36:21  步骤2完成 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output/2027-01-01/metrics_2027-01-01.csv（成功 449/449，失败 0）
+2027-01-01 16:36:21  步骤2.5: 获取全市场大盘温度（活跃市值指标）…
+2027-01-01 16:36:32  步骤2.5失败(不影响主流程): ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2027-01-01 16:36:32  步骤2.6: 本地聚合 → 行业板块温度 / 大盘宽度仪表盘 / 机会榜
+2027-01-01 16:36:32    - 板块温度: 10 个行业
+2027-01-01 16:36:32    - 机会榜: 超跌 30 / 超买 30
+2027-01-01 16:36:32  步骤2.6完成
+2027-01-01 16:36:32  步骤3: 生成 HTML 总结报告…
+2027-01-01 16:36:33  步骤3完成 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output/2027-01-01/report_2027-01-01.html
+2027-01-01 16:36:33  数据质量门未通过：{'行数足够': True, '抓取成功率': True, '关键列填充': True, '数据日期一致': False, '数据日期详情': '实际 2026-12-31 / 期望 2027-01-01'}

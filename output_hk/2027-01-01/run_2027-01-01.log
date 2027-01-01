@@ -1,0 +1,14 @@
+2027-01-01 16:35:24  ===== 开始每日港股通指标任务 2027-01-01 =====
+2027-01-01 16:35:24  步骤1: 获取港股通总市值前100标的…
+获取港股通标的列表(共取市值前 100 只)...
+接口返回 100 只港股通标的
+2027-01-01 16:35:27  步骤1完成 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output_hk/2027-01-01/hk_list_2027-01-01.csv（名单来源: eastmoney，耗时 2s）
+2027-01-01 16:35:27  步骤2: 计算 KDJ-J(日/周/月) 及估值…
+2027-01-01 16:35:27  观察池: 共189只(含历史追踪89只) -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output_hk/2027-01-01/tracked_2027-01-01.csv
+2027-01-01 16:35:27  待处理 189 条，并发数 16
+2027-01-01 16:35:38  共享价格序列：189 只写入 /tmp/dsm-prices-3viq8ekv/output_hk.csv（回测将直接读它，省掉 189 次重复请求）
+2027-01-01 16:35:38  全部完成：成功 189/189，失败 0，数据日期 2026-12-31，结果已写入 /home/runner/work/daily-stock-metrics/daily-stock-metrics/output_hk/2027-01-01/metrics_2027-01-01.csv
+2027-01-01 16:35:38  步骤2完成 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output_hk/2027-01-01/metrics_2027-01-01.csv（成功 189/189，失败 0）
+2027-01-01 16:35:38  步骤3: 生成 HTML 总结报告…
+2027-01-01 16:35:39  步骤3完成 -> /home/runner/work/daily-stock-metrics/daily-stock-metrics/output_hk/2027-01-01/report_2027-01-01.html
+2027-01-01 16:35:39  数据质量门未通过：{'行数足够': True, '抓取成功率': True, '关键列填充': True, '数据日期一致': False, '数据日期详情': '实际 2026-12-31 / 期望 2027-01-01'}
