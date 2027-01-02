@@ -223,7 +223,7 @@ jobs:
       # run_all_summary.json 是各步骤的返回码与耗时 —— 一眼看出时间花在哪一步。
       - name: Upload run logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: run-logs-${{ github.run_id }}
           path: |
