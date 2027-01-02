@@ -73,10 +73,41 @@ def test_check_exit_codes() -> None:
     code, _ = tc.check(datetime.date(2026, 10, 8), 15, "A", at_hour=10)
     assert code == tc.EXIT_SKIP, "交易日但未到 15 点应跳过"
 
-    code, _ = tc.check(datetime.date(2027, 1, 4), 15, "A", at_hour=16)
+    code, _ = tc.check(datetime.date(2028, 1, 4), 15, "A", at_hour=16)
     assert code == tc.EXIT_UNKNOWN_YEAR, "未覆盖年份应 fail-open 并告警"
-    assert tc.is_trading_day(datetime.date(2027, 1, 4)), "fail-open 视为交易日"
+    assert tc.is_trading_day(datetime.date(2028, 1, 4)), "fail-open 视为交易日"
     print("  [PASS] check 退出码：跳过 / 放行 / 未覆盖年份 fail-open")
+
+
+def test_known_2027_days() -> None:
+    """用已核实的 2027 安排做行为锚点（上证函〔2026〕4229号 / 中投信〔2026〕70号）。"""
+    new_year = datetime.date(2027, 1, 1)          # 周五，元旦
+    assert not tc.is_trading_day(new_year), "2027-01-01 是元旦休市日"
+    assert tc.reason(new_year) == "元旦"
+
+    reopen = datetime.date(2027, 1, 4)            # 周一，节后首个交易日
+    assert tc.is_trading_day(reopen), "2027-01-04 应开市"
+
+    spring_fest = datetime.date(2027, 2, 11)      # 周四，春节假期
+    assert not tc.is_trading_day(spring_fest), "2027-02-11 是春节休市日"
+
+    easter = datetime.date(2027, 3, 26)           # 周五，香港耶稣受难节
+    assert tc.is_trading_day(easter, "A"), "耶稣受难节 A 股照常开市"
+    assert not tc.is_trading_day(easter, "HK"), "耶稣受难节港股通休市"
+
+    mid_autumn_extra = datetime.date(2027, 9, 16)  # 周四，A 股已开市、港股通仍休
+    assert tc.is_trading_day(mid_autumn_extra, "A"), "2027-09-16 A 股开市"
+    assert not tc.is_trading_day(mid_autumn_extra, "HK"), "2027-09-16 港股通休市"
+
+    chung_yeung = datetime.date(2027, 10, 8)      # 周五，A 股开市、港股通仍休
+    assert tc.is_trading_day(chung_yeung, "A"), "2027-10-08 A 股开市"
+    assert not tc.is_trading_day(chung_yeung, "HK"), "2027-10-08 港股通休市"
+
+    # 元旦假期期间的目标日 = 节前最后一个交易日 2026-12-31（周四）
+    target, mode, _ = tc.collection_target(_at("2027-01-02 06:30"), "A")
+    assert target == datetime.date(2026, 12, 31), f"元旦期间目标应为 2026-12-31，得到 {target}"
+    assert mode == "collect"
+    print("  [PASS] 2027 已知日期行为正确（元旦/春节/港股耶稣受难节/中秋与重阳衔接/假期目标日）")
 
 
 def test_resolve_env_override() -> None:
@@ -182,6 +213,7 @@ def main() -> int:
     test_no_overlap_between_tables()
     test_plausible_counts()
     test_known_2026_days()
+    test_known_2027_days()
     test_check_exit_codes()
     test_resolve_env_override()
     test_target_crosses_midnight()
