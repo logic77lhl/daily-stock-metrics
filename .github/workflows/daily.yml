@@ -104,7 +104,7 @@ jobs:
       # 依赖只有 requests/pandas/numpy，但 pandas+numpy 的 wheel 有 27MB，
       # pip 的解析+安装开销在这里是整轮里第三大的一块（仅次于采集与建站）。
       - name: Setup uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
 
