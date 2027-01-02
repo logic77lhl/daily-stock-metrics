@@ -266,7 +266,7 @@ jobs:
         id: deploy_1
         if: always() && steps.pipeline.outcome == 'success'
         continue-on-error: true
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       - name: Wait before deploy retry
         if: always() && steps.deploy_1.outcome == 'failure'
@@ -276,7 +276,7 @@ jobs:
         id: deploy_2
         if: always() && steps.deploy_1.outcome == 'failure'
         continue-on-error: true
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       - name: Wait before deploy retry 2
         if: always() && steps.deploy_1.outcome == 'failure' && steps.deploy_2.outcome == 'failure'
@@ -285,7 +285,7 @@ jobs:
       # 第三次不加 continue-on-error —— 真的挂了就要红，不能永远绿着。
       - name: Deploy to GitHub Pages (retry 3)
         if: always() && steps.deploy_1.outcome == 'failure' && steps.deploy_2.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       # 唯一的红/绿裁决点。原来这里是**两段** bash：一段算出 complete、另一段
       # 据此决定退出码，而「哪些市场缺数据」的循环在别处还抄了第三份。现在收敛
